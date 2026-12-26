@@ -293,14 +293,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OnlyUp.OnlyUpPlayerController
   cameraTransform: {fileID: 0}
   visualRoot: {fileID: 1396664554482304540}
-  walkSpeed: 11.5
-  sprintSpeed: 20.5
+  walkSpeed: 12.5
+  sprintSpeed: 22
   groundAcceleration: 40
   airAcceleration: 24
   rotationSmoothSpeed: 14
   gravity: 19
-  jumpSpeed: 15.8
-  jumpForwardBoost: 1.35
+  jumpSpeed: 16.5
+  jumpForwardBoost: 1.38
   jumpCutMultiplier: 0.55
   coyoteTime: 0.16
   jumpBufferTime: 0.16

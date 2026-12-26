@@ -11,16 +11,16 @@ namespace OnlyUp
         public Transform visualRoot;
 
         [Header("Movement")]
-        public float walkSpeed = 11.5f;
-        public float sprintSpeed = 20.5f;
+        public float walkSpeed = 12.5f;
+        public float sprintSpeed = 22.0f;
         public float groundAcceleration = 40f;
         public float airAcceleration = 24f;
         public float rotationSmoothSpeed = 14f;
 
         [Header("Jump & Gravity")]
         public float gravity = 19.0f;
-        public float jumpSpeed = 15.8f;
-        public float jumpForwardBoost = 1.35f;
+        public float jumpSpeed = 16.5f;
+        public float jumpForwardBoost = 1.38f;
         public float jumpCutMultiplier = 0.55f;
         public float coyoteTime = 0.16f;
         public float jumpBufferTime = 0.16f;

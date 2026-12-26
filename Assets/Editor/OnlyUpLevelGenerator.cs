@@ -25,7 +25,7 @@ namespace OnlyUp.EditorTools
         // Uniform big platform size (~10m x 10m) so all platforms match the large platform scale
         private const float BigPlatformScaleXZ = 2.5f;  // 4m * 2.5 = 10m x 10m
         private const float BigPlatformCornerR = 7.07f; // 0.5 * sqrt(10^2 + 10^2)
-        private const float MinObjectGap       = 10.0f; // Spacious air gap between every single pair of objects across the entire 2KM climb
+        private const float MinObjectGap       = 16.0f; // Extra-wide spacious air gap between every single pair of separate objects across the 2KM climb
 
         // Colosseum summit constants (3x larger again -> monumental ~1680m-wide colosseum!)
         private const float ColosseumScale     = 840f;  // ~1680m wide (outer radius = 840m)
@@ -139,7 +139,7 @@ namespace OnlyUp.EditorTools
 
             // Ensure SummitBeacon is far enough from the last climb object so approach bridge + 1680m arena have full spacious gaps
             Vector3 flatDiff = new Vector3(summitTr.position.x - lastPlatPos.x, 0f, summitTr.position.z - lastPlatPos.z);
-            float neededDist = 10.0f + MinObjectGap + 1.5f + (BigPlatformCornerR * 2f) + 12.5f + ColosseumRadius;
+            float neededDist = 10.0f + MinObjectGap + 2.0f + (BigPlatformCornerR * 2f) + 18.5f + ColosseumRadius;
             if (flatDiff.magnitude < neededDist)
             {
                 Vector3 forwardDir = -toIncoming;
@@ -317,7 +317,7 @@ namespace OnlyUp.EditorTools
             GameObject pPlatform = LoadPrefab($"{ModularPrefabDir}/Mod_Platform_4x4.prefab");
             if (pPlatform != null)
             {
-                float bridgeDist = ColosseumRadius + BigPlatformCornerR + 12.5f; // 840 + 7.07 + 12.5 = 859.57m -> spacious 12.5m jump gap!
+                float bridgeDist = ColosseumRadius + BigPlatformCornerR + 18.5f; // 840 + 7.07 + 18.5 = 865.57m -> wide 18.5m jump gap!
                 Vector3 stairEntryPos = new Vector3(arenaCenterXZ.x, approachPlatformY, arenaCenterXZ.z) + dirToIncoming * bridgeDist;
                 var bridge = PlacePrefab(
                     pPlatform,
@@ -518,15 +518,17 @@ namespace OnlyUp.EditorTools
             float spiralAngle = Mathf.PI * 0.5f - 0.16f;
 
             int totalClimbHouses = 0;
+            int totalMergedPairs = 0;
             int totalInsertedHouses = 0;
             int totalPlatforms = 0;
+            int totalSlantedPlatforms = 0;
             int totalGimmicks = 0;
             float maxNormalEdgeGap = 0f;
             int clusterIndex = 0;
 
-            // Helper: BUILDING-FIRST gap filler! If ANY non-BouncePad hop ended up wider than MaxSafeNormalGap (18.0m),
+            // Helper: BUILDING-FIRST gap filler! If ANY non-BouncePad hop ended up wider than MaxSafeNormalGap (26.0m),
             // automatically insert 1+ proportionally sized stepping-stone building(s) dead-center between the two edges!
-            const float MaxSafeNormalGap = 18.0f;
+            const float MaxSafeNormalGap = 26.0f;
             void BridgeLargeGapWithBuildings(Vector3 fromTop, float fromR, Vector3 toTop, float toR)
             {
                 Vector3 fromXZ = new Vector3(fromTop.x, 0f, fromTop.z);
@@ -545,14 +547,14 @@ namespace OnlyUp.EditorTools
                 Vector3 edgeStartXZ = fromXZ + dirXZ * fromR;
                 Vector3 edgeEndXZ   = toXZ   - dirXZ * toR;
 
-                // Subdivide edge-to-edge air gap so every sub-gap stays spacious (~6m-14m) with real buildings
-                int midCount = Mathf.Max(1, Mathf.CeilToInt(edgeGap / 18.0f) - 1);
-                float maxAllowedMidR = Mathf.Clamp((edgeGap - (midCount + 1) * 6.0f) / (2f * midCount), 2.2f, 4.5f);
+                // Subdivide edge-to-edge air gap so every sub-gap stays wide & spacious (~9m-20m) with real buildings
+                int midCount = Mathf.Max(1, Mathf.CeilToInt(edgeGap / 26.0f) - 1);
+                float maxAllowedMidR = Mathf.Clamp((edgeGap - (midCount + 1) * 8.5f) / (2f * midCount), 2.4f, 4.8f);
                 Vector3 prevTop = fromTop;
                 float prevPeakY = Mathf.Max(fromTop.y, curRoofPeakY);
                 float prevR = fromR;
 
-                float[] lateralOffsets = { 0f, 3.0f, -3.0f, 5.5f, -5.5f };
+                float[] lateralOffsets = { 0f, 3.5f, -3.5f, 6.5f, -6.5f };
                 float[] scaleTries     = { 1.0f, 0.80f };
 
                 for (int m = 1; m <= midCount; m++)
@@ -563,7 +565,7 @@ namespace OnlyUp.EditorTools
 
                     HouseAssetInfo midHouse = NextHouse();
                     float rawDiagR = 0.5f * Mathf.Sqrt(midHouse.size.x * midHouse.size.x + midHouse.size.z * midHouse.size.z);
-                    float scaleByHeight = Mathf.Lerp(5.8f, 8.2f, (float)rng.NextDouble()) / Mathf.Max(0.25f, midHouse.size.y);
+                    float scaleByHeight = Mathf.Lerp(6.2f, 8.8f, (float)rng.NextDouble()) / Mathf.Max(0.25f, midHouse.size.y);
                     float scaleByGap    = maxAllowedMidR / Mathf.Max(0.25f, rawDiagR);
                     float baseScale = Mathf.Min(scaleByHeight, scaleByGap);
 
@@ -575,7 +577,7 @@ namespace OnlyUp.EditorTools
                         float midR = rawDiagR * mScale;
                         float midBaseY = midY - midH * 0.84f;
                         float midTopY  = midBaseY + midH;
-                        float reqGap = (si == 0) ? 5.0f : 3.5f;
+                        float reqGap = (si == 0) ? 7.5f : 5.5f;
 
                         for (int li = 0; li < lateralOffsets.Length && !placedBuilding; li++)
                         {
@@ -640,8 +642,8 @@ namespace OnlyUp.EditorTools
                 clusterIndex++;
                 int zone = Mathf.Clamp(Mathf.FloorToInt(curTop.y / 400f), 0, 4);
 
-                // Huge sweeping grand spiral radius: 190m..290m so wide spacing has massive open sky between turns
-                float targetRadius = 240f + 50f * Mathf.Sin(curTop.y * 0.003f);
+                // Huge sweeping grand spiral radius: 225m..335m so extra-wide spacing has massive open sky between turns
+                float targetRadius = 280f + 55f * Mathf.Sin(curTop.y * 0.003f);
 
                 // --- A. BUILDING-TO-BUILDING PARKOUR CLUSTER (6 to 9 consecutive climbable buildings) ---
                 int housesInCluster = rng.Next(6, 10);
@@ -665,14 +667,14 @@ namespace OnlyUp.EditorTools
                     float edgeGap;
                     if (useBounceVault)
                     {
-                        // BouncePad sections are pulled MUCH FARTHER apart (38m..52m sky gap + 16m..24m vertical climb!)
-                        stepRise = Mathf.Lerp(16.0f, 24.0f, (float)rng.NextDouble());
-                        edgeGap  = Mathf.Lerp(38.0f, 52.0f, (float)rng.NextDouble());
+                        // BouncePad sections are pulled MUCH FARTHER apart (52m..68m sky gap + 20m..28m vertical climb!)
+                        stepRise = Mathf.Lerp(20.0f, 28.0f, (float)rng.NextDouble());
+                        edgeGap  = Mathf.Lerp(52.0f, 68.0f, (float)rng.NextDouble());
                     }
                     else
                     {
-                        stepRise = Mathf.Lerp(1.50f, 2.15f, (float)rng.NextDouble());
-                        edgeGap  = Mathf.Lerp(MinObjectGap + 0.50f, MinObjectGap + 4.50f, (float)rng.NextDouble());
+                        stepRise = Mathf.Lerp(1.60f, 2.30f, (float)rng.NextDouble());
+                        edgeGap  = Mathf.Lerp(MinObjectGap + 0.50f, MinObjectGap + 5.50f, (float)rng.NextDouble());
                     }
 
                     float nextWalkableTopY = curTop.y + stepRise;
@@ -714,7 +716,7 @@ namespace OnlyUp.EditorTools
                             float vy = Mathf.Sqrt(2f * g * (actualRise + apexMargin));
                             float flightTime = (vy / g) + Mathf.Sqrt(2f * apexMargin / g);
                             bp.launchSpeed = vy;
-                            bp.forwardLaunchSpeed = Mathf.Clamp((horizDist / Mathf.Max(1.0f, flightTime)) * 0.92f, 14.0f, 36.0f);
+                            bp.forwardLaunchSpeed = Mathf.Clamp((horizDist / Mathf.Max(1.0f, flightTime)) * 0.92f, 18.0f, 44.0f);
                         }
                         totalGimmicks++;
                     }
@@ -722,6 +724,71 @@ namespace OnlyUp.EditorTools
                     float yaw = (float)(rng.NextDouble() * 360.0);
                     float subtleTilt = zone >= 3 ? (float)(rng.NextDouble() * 4.0 - 2.0) : 0f;
                     Quaternion houseRot = Quaternion.Euler(subtleTilt, yaw, 0f);
+
+                    // ~28% of non-BouncePad building steps become a MERGED TWIN BUILDING (two different houses fused together!)
+                    bool makeMergedPair = (!useBounceVault && totalClimbHouses >= 1 && rng.NextDouble() < 0.28);
+                    if (makeMergedPair)
+                    {
+                        HouseAssetInfo houseB = NextHouse();
+                        float buildingHB = Mathf.Lerp(6.8f, 10.2f, (float)rng.NextDouble());
+                        float scaleB = buildingHB / Mathf.Max(0.25f, houseB.size.y);
+                        float wB = houseB.size.x * scaleB;
+                        float dB = houseB.size.z * scaleB;
+                        float footRB = 0.5f * Mathf.Sqrt(wB * wB + dB * dB);
+
+                        // Interlock House B directly into House A along a side-forward angle, stepped slightly higher so you climb A -> B!
+                        float mergeAngle = (float)(rng.NextDouble() < 0.5 ? 1.0 : -1.0) * Mathf.Lerp(20f, 52f, (float)rng.NextDouble());
+                        Vector3 mergeDir = (Quaternion.Euler(0f, mergeAngle, 0f) * baseDir).normalized;
+                        float mergeOffset = (footR + footRB) * Mathf.Lerp(0.50f, 0.65f, (float)rng.NextDouble());
+
+                        float stepWithinPair = Mathf.Lerp(1.15f, 1.85f, (float)rng.NextDouble());
+                        float walkableTopYB = nextWalkableTopY + stepWithinPair;
+                        float houseBaseYB = walkableTopYB - buildingHB * 0.84f;
+                        float houseTopYB = houseBaseYB + buildingHB;
+
+                        // Exact enclosing bounding circle of the fused A+B compound so it stays MinObjectGap clear of all OTHER objects
+                        float compoundR = 0.5f * (mergeOffset + footR + footRB);
+                        float compoundMinY = Mathf.Min(houseBaseY, houseBaseYB);
+                        float compoundMaxY = Mathf.Max(houseTopY, houseTopYB);
+
+                        Vector3 houseBXZ = nextCenterXZ + mergeDir * mergeOffset;
+                        Vector3 compoundCenterXZ = nextCenterXZ + mergeDir * (0.5f * (mergeOffset + footRB - footR));
+
+                        if (HasClearanceFromAll(compoundCenterXZ, compoundR, compoundMinY, compoundMaxY, MinObjectGap))
+                        {
+                            // Place House A
+                            Vector3 placePosA = new Vector3(nextCenterXZ.x, houseBaseY - house.minY * scale, nextCenterXZ.z);
+                            PlacePrefab(house.prefab, placePosA, houseRot, Vector3.one * scale, GetChunk(nextWalkableTopY));
+
+                            // Place merged House B fused into House A
+                            float yawB = (float)(rng.NextDouble() * 360.0);
+                            float tiltB = (float)(rng.NextDouble() * 5.0 - 2.5);
+                            Vector3 placePosB = new Vector3(houseBXZ.x, houseBaseYB - houseB.minY * scaleB, houseBXZ.z);
+                            PlacePrefab(houseB.prefab, placePosB, Quaternion.Euler(tiltB, yawB, 0f), Vector3.one * scaleB, GetChunk(walkableTopYB));
+
+                            // Register single enclosing volume for the merged twin compound
+                            placedVolumes.Add(new PlacedVolume
+                            {
+                                tag = "MergedHousePair",
+                                center = new Vector3(compoundCenterXZ.x, compoundMinY, compoundCenterXZ.z),
+                                radius = compoundR,
+                                minY = compoundMinY,
+                                maxY = compoundMaxY
+                            });
+
+                            totalClimbHouses += 2;
+                            totalMergedPairs++;
+
+                            Vector3 newTopA = new Vector3(nextCenterXZ.x, nextWalkableTopY, nextCenterXZ.z);
+                            BridgeLargeGapWithBuildings(curTop, curRadius, newTopA, footR);
+
+                            // Advance climb cursor to the higher roof of the merged pair (House B)
+                            curTop = new Vector3(houseBXZ.x, walkableTopYB, houseBXZ.z);
+                            curRoofPeakY = houseTopYB;
+                            curRadius = footRB;
+                            continue;
+                        }
+                    }
 
                     Vector3 placePos = new Vector3(nextCenterXZ.x, houseBaseY - house.minY * scale, nextCenterXZ.z);
                     PlacePrefab(house.prefab, placePos, houseRot, Vector3.one * scale, GetChunk(nextWalkableTopY));
@@ -747,14 +814,74 @@ namespace OnlyUp.EditorTools
 
                 if (curTop.y >= SummitAltitude - 14f) break;
 
-                // --- B. OCCASIONAL BIG PLATFORM / GIMMICK ACCENT (mostly buildings, occasional single bridge) ---
-                int bridgeCount = (rng.NextDouble() < 0.35) ? 1 : 0;
+                // --- B. OCCASIONAL BIG PLATFORM / SLANTED RAMP / GIMMICK ACCENT ---
+                int bridgeCount = (rng.NextDouble() < 0.58) ? 1 : 0;
                 for (int b = 0; b < bridgeCount && curTop.y < SummitAltitude - 14f; b++)
                 {
                     Vector3 baseHopDir = ComputeWideSpiralDir(curTop, ref spiralAngle, targetRadius, 0.11f, rng);
                     double roll = rng.NextDouble();
 
-                    if (zone >= 1 && roll < 0.30 && pMoving != null)
+                    // ~48% of bridge accents are SLANTED / TILTED PLATFORMS (upward climbing ramps or diagonal banked slabs!)
+                    if (roll < 0.48 && pPlatform != null)
+                    {
+                        bool isUpwardRamp = rng.NextDouble() < 0.65;
+                        float tiltDeg = isUpwardRamp
+                            ? Mathf.Lerp(17f, 25f, (float)rng.NextDouble())
+                            : Mathf.Lerp(11f, 17f, (float)rng.NextDouble());
+                        float bankDeg = isUpwardRamp
+                            ? (float)(rng.NextDouble() * 8.0 - 4.0)
+                            : (rng.NextDouble() < 0.5 ? 1f : -1f) * Mathf.Lerp(14f, 22f, (float)rng.NextDouble());
+
+                        float scaleX = BigPlatformScaleXZ;                 // 10m wide
+                        float scaleZ = isUpwardRamp ? 3.25f : BigPlatformScaleXZ; // 13m long ramp or 10m banked slab
+                        float halfLen = 2.0f * scaleZ;                     // 6.5m or 5.0m
+                        float horizHalfLen = halfLen * Mathf.Cos(tiltDeg * Mathf.Deg2Rad);
+                        float vertHalfRise = halfLen * Mathf.Sin(tiltDeg * Mathf.Deg2Rad);
+                        float platR = Mathf.Sqrt((2.0f * scaleX) * (2.0f * scaleX) + horizHalfLen * horizHalfLen);
+
+                        float edgeGap = Mathf.Lerp(MinObjectGap + 0.25f, MinObjectGap + 1.4f, (float)rng.NextDouble());
+                        float entryY = curTop.y + 1.15f;
+                        float centerY = entryY + vertHalfRise;
+                        float exitY = centerY + vertHalfRise;
+
+                        Vector3 centerXZ = ResolveClearPosition(
+                            new Vector3(curTop.x, 0f, curTop.z),
+                            baseHopDir,
+                            curRadius + platR + edgeGap,
+                            platR,
+                            entryY - 1.5f,
+                            exitY + 1.5f,
+                            MinObjectGap,
+                            out Vector3 hopDir
+                        );
+                        Vector3 centerP = new Vector3(centerXZ.x, centerY, centerXZ.z);
+                        // Negative X pitch tilts local +Z (forward along hopDir) UPWARD!
+                        Quaternion slantRot = Quaternion.LookRotation(hopDir, Vector3.up) * Quaternion.Euler(-tiltDeg, 0f, bankDeg);
+                        var slantGo = PlacePrefab(pPlatform, centerP, slantRot, new Vector3(scaleX, 1f, scaleZ), GetChunk(centerY));
+                        slantGo.name = isUpwardRamp ? "SlantedRamp_Platform" : "BankedSlanted_Platform";
+
+                        placedVolumes.Add(new PlacedVolume
+                        {
+                            tag = "SlantedPlatform",
+                            center = centerP,
+                            radius = platR,
+                            minY = entryY - 1.5f,
+                            maxY = exitY + 1.5f
+                        });
+
+                        Vector3 entryTop = new Vector3(centerP.x - hopDir.x * horizHalfLen, entryY, centerP.z - hopDir.z * horizHalfLen);
+                        BridgeLargeGapWithBuildings(curTop, curRadius, entryTop, 1.5f);
+
+                        // Advance climb cursor to the high exit edge of the slanted platform!
+                        curTop = new Vector3(centerP.x + hopDir.x * horizHalfLen, exitY + 0.15f, centerP.z + hopDir.z * horizHalfLen);
+                        curRoofPeakY = exitY + 0.15f;
+                        curRadius = 2.0f;
+                        totalPlatforms++;
+                        totalSlantedPlatforms++;
+                        continue;
+                    }
+
+                    if (zone >= 1 && roll < 0.64 && pMoving != null)
                     {
                         // Big Moving Platform (10m x 10m) — verify FULL sweep path stays clear of every object!
                         float platR = BigPlatformCornerR;
@@ -812,7 +939,7 @@ namespace OnlyUp.EditorTools
                         }
                     }
 
-                    if (zone >= 2 && roll < 0.58 && pGear != null)
+                    if (zone >= 2 && roll < 0.76 && pGear != null)
                     {
                         // Uniform Big Rotating Gear (~9.6m diameter, radius 4.8m)
                         const float gearScale = 3.2f;
@@ -847,7 +974,7 @@ namespace OnlyUp.EditorTools
                         curRadius = gearR;
                         totalGimmicks++;
                     }
-                    else if (roll < 0.78 && pContainer != null)
+                    else if (roll < 0.86 && pContainer != null)
                     {
                         // Uniform Big Shipping Container Deck (~10m x 7.7m, corner radius 6.3m)
                         const float contR = 6.35f;
@@ -880,7 +1007,7 @@ namespace OnlyUp.EditorTools
                         curRadius = contR;
                         totalPlatforms++;
                     }
-                    else if (zone >= 2 && roll < 0.88 && pPipe != null)
+                    else if (zone >= 2 && roll < 0.92 && pPipe != null)
                     {
                         // Wide Big Pipe Deck (~10m x 4m, corner radius 5.4m)
                         const float pipeR = 5.4f;
@@ -913,7 +1040,7 @@ namespace OnlyUp.EditorTools
                         curRadius = pipeR;
                         totalPlatforms++;
                     }
-                    else if (roll < 0.94 && pBeam != null)
+                    else if (roll < 0.96 && pBeam != null)
                     {
                         // Wide Big Steel Girder Deck (~10m x 4.5m, corner radius 5.5m)
                         const float beamR = 5.5f;
@@ -1046,27 +1173,33 @@ namespace OnlyUp.EditorTools
                         out summitDir
                     );
                     Vector3 nextP = new Vector3(nextXZ.x, nextY, nextXZ.z);
-                    PlacePrefab(pPlatform, nextP, Quaternion.LookRotation(summitDir, Vector3.up), new Vector3(BigPlatformScaleXZ, 1f, BigPlatformScaleXZ), GetChunk(nextY));
+                    // Tilt occasional platforms on the final approach road too (gentle upward ramp!)
+                    bool slantFinal = (rng.NextDouble() < 0.55);
+                    float fTilt = slantFinal ? 16f : 0f;
+                    float fBank = slantFinal ? (rng.NextDouble() < 0.5 ? 10f : -10f) : 0f;
+                    Quaternion fPlatRot = Quaternion.LookRotation(summitDir, Vector3.up) * Quaternion.Euler(-fTilt, 0f, fBank);
+                    PlacePrefab(pPlatform, nextP, fPlatRot, new Vector3(BigPlatformScaleXZ, 1f, BigPlatformScaleXZ), GetChunk(nextY));
+                    if (slantFinal) totalSlantedPlatforms++;
                     placedVolumes.Add(new PlacedVolume
                     {
-                        tag = "FinalPlatform",
+                        tag = slantFinal ? "SlantedFinalPlatform" : "FinalPlatform",
                         center = nextP,
                         radius = BigPlatformCornerR,
-                        minY = nextY - 0.5f,
-                        maxY = nextY + 0.5f
+                        minY = nextY - 1.2f,
+                        maxY = nextY + 1.5f
                     });
                     BridgeLargeGapWithBuildings(curTop, curRadius, nextP + Vector3.up * 0.2f, BigPlatformCornerR);
-                    curTop = nextP + Vector3.up * 0.2f;
+                    curTop = nextP + Vector3.up * (slantFinal ? 1.1f : 0.2f);
                     curRoofPeakY = curTop.y;
                     curRadius = BigPlatformCornerR;
                     totalPlatforms++;
                 }
             }
 
-            // Place Approach Bridge + Elevated 1680m Colosseum with spacious jump gaps from the last building AND from each other!
-            // Layout along summitDir: [curTop] --(11.5m gap)--> [ApproachBridge (10x10, R=7.07)] --(12.5m gap)--> [Colosseum (R=840, sits HIGHER!)]
-            float bridgeCenterOffset = curRadius + BigPlatformCornerR + MinObjectGap + 1.5f;
-            float arenaCenterOffset  = bridgeCenterOffset + BigPlatformCornerR + 12.5f + ColosseumRadius;
+            // Place Approach Bridge + Elevated 1680m Colosseum with extra-wide jump gaps from the last building AND from each other!
+            // Layout along summitDir: [curTop] --(18.0m gap)--> [ApproachBridge (10x10, R=7.07)] --(18.5m gap)--> [Colosseum (R=840, sits HIGHER!)]
+            float bridgeCenterOffset = curRadius + BigPlatformCornerR + MinObjectGap + 2.0f;
+            float arenaCenterOffset  = bridgeCenterOffset + BigPlatformCornerR + 18.5f + ColosseumRadius;
             float approachPlatformY  = curTop.y;
 
             Vector3 summitCenterXZ = new Vector3(curTop.x, 0f, curTop.z) + summitDir * arenaCenterOffset;
@@ -1138,7 +1271,7 @@ namespace OnlyUp.EditorTools
             Directory.CreateDirectory("Assets/Scenes");
             EditorSceneManager.SaveScene(scene, ScenePath);
 
-            Debug.Log($"[OnlyUpGenerator] Built {ScenePath}! Climbable Houses: {totalClimbHouses} | Auto-Inserted Midpoint Houses: {totalInsertedHouses} | Big Platforms: {totalPlatforms} | Gimmicks: {totalGimmicks} | Max Normal Gap (no BouncePad): {maxNormalEdgeGap:F2}m | All-Object Min Clearance: {minClearance:F2}m (Overlaps: {overlapPairs})");
+            Debug.Log($"[OnlyUpGenerator] Built {ScenePath}! Climbable Houses: {totalClimbHouses} (Merged Twin Pairs: {totalMergedPairs}) | Auto-Inserted Midpoint Houses: {totalInsertedHouses} | Big Platforms: {totalPlatforms} (Slanted: {totalSlantedPlatforms}) | Gimmicks: {totalGimmicks} | Max Normal Gap (no BouncePad): {maxNormalEdgeGap:F2}m | All-Object Min Clearance: {minClearance:F2}m (Overlaps: {overlapPairs})");
         }
 
         private static Vector3 ComputeWideSpiralDir(Vector3 curPos, ref float spiralAngle, float targetRadius, float angleStep, System.Random rng)
